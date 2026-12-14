@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() { return signedIn() && request.auth.uid == "ใส่_UID_ผู้ดูแล"; }
+
+    match /requests/{requestId} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['videoId','title','requester','createdAt'])
+        && request.resource.data.videoId is string
+        && request.resource.data.videoId.size() == 11;
+      allow update, delete: if isAdmin();
+    }
+
+    match /room/{documentId} {
+      allow read: if signedIn();
+      allow write: if isAdmin() && documentId == "nowPlaying";
+    }
+  }
+}
