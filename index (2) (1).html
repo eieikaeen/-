@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#100d18">
+<title>MOON MUSIC</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0b12;--panel:#17131f;--line:#332940;--text:#f6f1fb;--muted:#aaa0b7;--purple:#a879ff;--pink:#ef78c8;--green:#8ce0b0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#2b1942 0,transparent 42%),var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif}
+.wrap{max-width:1050px;margin:auto;padding:22px 15px 70px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;gap:10px}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--purple),var(--pink));display:grid;place-items:center;font-size:24px}
+.brand h1{font-size:19px;letter-spacing:2px;margin:0}.brand small,.muted{color:var(--muted)}.status{font-size:12px;border:1px solid var(--line);border-radius:99px;padding:7px 11px;color:var(--green)}
+.grid{display:grid;grid-template-columns:1.2fr .9fr;gap:16px}.panel{background:linear-gradient(160deg,#1b1625,#131019);border:1px solid var(--line);border-radius:20px;padding:17px;margin-bottom:15px}
+.screen{aspect-ratio:16/9;background:#08070c;border-radius:13px;overflow:hidden;display:grid;place-items:center;text-align:center;color:var(--muted)}iframe{width:100%;height:100%;border:0}
+.now{padding:12px 3px}.now b{display:block}h2{font-size:18px;margin:0 0 13px}.field{display:flex;gap:8px}.field input{flex:1;min-width:0;background:#0e0b14;border:1px solid var(--line);border-radius:11px;padding:12px;color:white}
+.btn{background:#2a2038;color:white;border:0;border-radius:11px;padding:10px 13px;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}.primary{background:linear-gradient(100deg,#8f5ce7,#c66bc1)}
+.track{display:flex;gap:9px;align-items:center;padding:10px;background:#100d17;border:1px solid #2b2236;border-radius:12px;margin:8px 0}.track .info{flex:1;min-width:0}.track b{display:block;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.track small{color:var(--muted);font-size:11px}
+.empty{color:var(--muted);text-align:center;padding:25px 5px;font-size:13px}.hint{font-size:12px;color:var(--muted)}#message{min-height:20px;font-size:12px;color:var(--green)}
+.footer{font-size:11px;color:var(--muted);text-align:center;margin-top:20px}
+@media(max-width:740px){.grid{grid-template-columns:1fr}.wrap{padding:16px 12px 60px}.panel{padding:14px}.field{flex-direction:column}}
+</style>
+</head>
+<body><div class="wrap">
+<header class="top"><div class="brand"><div class="logo">♫</div><div><h1>MOON MUSIC</h1><small>ONLINE REQUEST ROOM</small></div></div><div class="status" id="connection">กำลังโหลดคิว…</div></header>
+<div class="grid"><main>
+<section class="panel"><div class="screen" id="screen"><div style="font-size:38px">♫<br><small>กดเล่นเพลงแรกเพื่อเริ่มระบบเล่นอัตโนมัติ</small></div></div><div class="now"><b id="playing">ยังไม่มีเพลงที่กำลังเล่น</b><small class="hint" id="playerStatus">เมื่อเพลงจบ ระบบจะเล่นเพลงถัดไปในคิว</small></div></section>
+<section class="panel"><h2>＋ ขอเพลงจาก YouTube</h2><div class="field"><input id="url" placeholder="วางลิงก์ YouTube ที่นี่"><button class="btn primary" id="request">ส่งคำขอ</button></div><p class="hint">วางลิงก์ YouTube แล้วกดส่งคำขอ ระบบจะเปิดหน้า GitHub ให้ยืนยันการส่งคำขอ</p><div id="message"></div></section>
+</main><aside>
+<section class="panel"><h2>☷ คิวเพลง <span id="count" class="muted">(0)</span></h2><div id="queue"><div class="empty">กำลังโหลดคิวเพลง…</div></div><button class="btn" id="refresh">รีเฟรชคิว</button></section>
+<section class="panel"><h2>เข้าร่วมห้องเพลง</h2><p class="hint">คิวเพลงใช้ GitHub Issues ผู้ขอเพลงต้องเข้าสู่ระบบ GitHub เพื่อยืนยันคำขอ คิวเรียงตามเวลาที่ส่ง และจะอัปเดตเป็นระยะ กดเล่นเพลงแรกหนึ่งครั้งเพื่อเริ่มเล่นเพลงถัดไปอัตโนมัติ</p><a class="btn" href="https://github.com/eieikaeen/-/issues" target="_blank" rel="noopener">เปิดจัดการคำขอเพลง</a></section>
+</aside></div><div class="footer">MOON MUSIC · YouTube Player · GitHub Queue</div></div>
+<script>
+const OWNER='eieikaeen', REPO='-', API=`https://api.github.com/repos/${OWNER}/${REPO}/issues?state=open&per_page=100`;
+const $=id=>document.getElementById(id);let issues=[], playable=[], currentIndex=-1, ytPlayer=null, ytReady=false;
+function getId(raw){let s=raw.trim();if(/^[\w-]{11}$/.test(s))return s;try{let u=new URL(s);if(u.hostname.endsWith('youtu.be'))return u.pathname.split('/').filter(Boolean)[0]||null;if(u.hostname.includes('youtube.com')){if(u.pathname==='/watch')return u.searchParams.get('v');let m=u.pathname.match(/^\/(embed|shorts|live)\/([\w-]{11})/);if(m)return m[2]}}catch(e){}return null}
+function videoFromIssue(x){let m=(x.body||'').match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/);return m?m[1]:null}
+function render(){let q=$('queue');q.innerHTML='';$('count').textContent=`(${issues.length})`;playable=issues.map(issue=>({issue,id:videoFromIssue(issue)})).filter(x=>x.id);
+if(!issues.length){q.innerHTML='<div class="empty">ยังไม่มีคำขอเพลงในคิว</div>';return}
+issues.forEach(issue=>{let id=videoFromIssue(issue);let row=document.createElement('div');row.className='track';let info=document.createElement('div');info.className='info';let b=document.createElement('b');b.textContent=issue.title;let sm=document.createElement('small');sm.textContent=`ขอโดย ${issue.user?.login||'ผู้ฟัง'} · #${issue.number}`;info.append(b,sm);row.append(info);if(id){let play=document.createElement('button');play.className='btn';play.textContent='เล่น';play.onclick=()=>playTrackByIssue(issue.number);row.append(play)}let open=document.createElement('a');open.className='btn';open.textContent='ดู';open.href=issue.html_url;open.target='_blank';open.rel='noopener';row.append(open);q.append(row)})}
+function ensureYouTubeAPI(){if(window.YT&&window.YT.Player){ytReady=true;return}if(document.getElementById('youtube-iframe-api'))return;let tag=document.createElement('script');tag.id='youtube-iframe-api';tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);window.onYouTubeIframeAPIReady=()=>{ytReady=true;$('playerStatus').textContent='พร้อมเล่นเพลงอัตโนมัติ'};}
+function playTrackByIssue(issueNumber){let idx=playable.findIndex(x=>x.issue.number===issueNumber);if(idx<0)return;currentIndex=idx;let item=playable[currentIndex];$('playing').textContent=item.issue.title;$('playerStatus').textContent='กำลังเล่นเพลง · เพลงถัดไปจะเริ่มอัตโนมัติ';if(window.YT&&window.YT.Player){createOrLoadPlayer(item.id);return}ensureYouTubeAPI();$('screen').innerHTML='<div id="yt-player" style="width:100%;height:100%"></div>';let wait=setInterval(()=>{if(window.YT&&window.YT.Player){clearInterval(wait);createOrLoadPlayer(item.id)}},250);setTimeout(()=>clearInterval(wait),15000)}
+function createOrLoadPlayer(videoId){if(ytPlayer&&typeof ytPlayer.loadVideoById==='function'){ytPlayer.loadVideoById(videoId);return}if(!$('screen').querySelector('#yt-player'))$('screen').innerHTML='<div id="yt-player" style="width:100%;height:100%"></div>';ytPlayer=new YT.Player('yt-player',{width:'100%',height:'100%',videoId:videoId,playerVars:{autoplay:1,rel:0,playsinline:1},events:{onReady:e=>e.target.playVideo(),onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)playNextAutomatically()},onError:e=>{$('playerStatus').textContent='วิดีโอนี้เล่นไม่ได้ อาจถูกจำกัดการฝังหรือถูกลบ';}}})}
+function playNextAutomatically(){let next=currentIndex+1;if(next>=playable.length){$('playerStatus').textContent='เล่นครบทุกเพลงในคิวแล้ว รอคำขอใหม่';$('playing').textContent='จบคิวเพลงแล้ว';currentIndex=-1;return}currentIndex=next;let item=playable[currentIndex];$('playing').textContent=item.issue.title;$('playerStatus').textContent='กำลังเล่นเพลงถัดไปอัตโนมัติ';if(ytPlayer)ytPlayer.loadVideoById(item.id)}
+async function load(){try{let r=await fetch(API,{headers:{Accept:'application/vnd.github+json'}});if(!r.ok)throw Error(r.status===403?'GitHub จำกัดจำนวนการเรียกชั่วคราว':`โหลดไม่สำเร็จ (${r.status})`);let data=await r.json();issues=data.filter(x=>!x.pull_request).sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));render();$('connection').textContent='● เชื่อมต่อ GitHub แล้ว';$('connection').style.color='var(--green)'}catch(e){$('connection').textContent='เชื่อมต่อไม่สำเร็จ';$('message').textContent=e.message;$('message').style.color='#ff9b9b'}}
+$('request').onclick=()=>{let id=getId($('url').value);if(!id){$('message').textContent='ลิงก์ YouTube ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง';$('message').style.color='#ff9b9b';return}let title=encodeURIComponent('ขอเพลง YouTube: '+id);let body=encodeURIComponent('ลิงก์เพลง: https://www.youtube.com/watch?v='+id+'\n\nส่งคำขอผ่าน MOON MUSIC');window.location.href=`https://github.com/${OWNER}/${REPO}/issues/new?title=${title}&body=${body}`;$('message').textContent='เปิดหน้า GitHub แล้ว กรุณากด Submit new issue เพื่อส่งคำขอ';$('message').style.color='var(--green)'};
+$('refresh').onclick=load;$('url').addEventListener('keydown',e=>{if(e.key==='Enter')$('request').click()});load();setInterval(load,60000);
+</script></body></html>
